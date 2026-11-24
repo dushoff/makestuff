@@ -36,7 +36,7 @@ tangle_r = Rscript -e 'library("knitr"); knit("$<", output="$@", tangle=TRUE)'
 
 ## This rule should filter filenames instead of specifying "main". 
 ## Fiddling with knitr arguments
-mdh_r = pandoc --filter pandoc-citeproc --to html4 --from markdown+autolink_bare_uris+ascii_identifiers+tex_math_single_backslash+smart --mathjax -s -c main.css -B main.header.html -A main.footer.html -o $(notdir $@) $<; $(MV) $(notdir $@) $(dir $@)
+mdh_r = pandoc --citeproc --to html4 --from markdown+autolink_bare_uris+ascii_identifiers+tex_math_single_backslash+smart --math-method=mathjax -s -c main.css -B main.header.html -A main.footer.html -o $(notdir $@) $<; $(MV) $(notdir $@) $(dir $@)
 rmdfiles_r = $(CPR) $*_files $(dir $@)
 
 ## Source ⇒ product
