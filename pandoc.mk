@@ -30,8 +30,8 @@ Ignore += *.emb.html
 	pandoc -o $@ $<
 
 ## Not working on laptop! It inserts a local broken URL instead of cloudflare
-## 2023 Feb 28 (Tue) Workaround
-JAX = mathjax=https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.2/MathJax.js?config=TeX-AMS_CHTML-full
+## 2023 Feb 28 (Tue) Workaround; 2026 Nov 24 updated to MathJax 4 / --math-method
+JAX = math-method=mathjax:https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js
 
 Ignore += *.jax.html
 %.jax.html: %.md.tex

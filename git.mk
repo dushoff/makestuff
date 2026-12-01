@@ -10,6 +10,46 @@
 ghrepo_%: | .git commit.time
 	gh repo create $(repoName) --$* --source=. --remote=origin --push
 
+## Change visibility of the current (origin) repo
+## Making a repo private loses its stars and watchers
+gh_publicize:
+	gh repo edit --visibility public
+gh_privatize:
+	gh repo edit --visibility private
+
+## Rename the current (origin) repo on github; gh also resets origin url
+## Does not rename the local directory; old URL redirects
+%.rrename:
+	gh repo rename $* --yes
+	git remote get-url origin
+
+## Point a stale clone at a renamed repo (keeps https/ssh form and .git)
+## setrepo replaces owner/repo in origin url with shell variable $new
+setrepo = git remote set-url origin `git remote get-url origin | new=$$new perl -pe 's|[^/:]+/[^/]+?(\.git)?$$|$$ENV{new}$$1|'` && git remote get-url origin
+
+## newname.rset: same owner, new name
+%.rset:
+	new=`git remote get-url origin | perl -ne 'print $$1 if m|([^/:]+)/[^/]+$$|'`/$* && $(setrepo)
+
+## v1.0.rrelease: github release (and tag) of the pushed default branch
+## Triggers zenodo archive/DOI if the repo is switched on there
+## Refuses if there are unpushed commits (github would release without them)
+%.rrelease:
+	git fetch -q && test -z "`git log --oneline @{u}..`" || (echo "Unpushed commits; push first" && false)
+	gh release create $* --generate-notes
+	git fetch --tags
+
+## zdoi: zenodo DOIs (latest version and concept/all-versions) for this repo
+## Uses the github repo id (survives renames) via zenodo's badge redirect
+zdoi:
+	@rec=`curl -sI https://zenodo.org/badge/latestdoi/\`gh api 'repos/{owner}/{repo}' --jq .id\` | perl -ne 'print $$1 if /^location:.*zenodo\.(\d+)/i'`; \
+	test -n "$$rec" || (echo "No zenodo record found" && false) && \
+	curl -s https://zenodo.org/api/records/$$rec | jq -r '"\(.metadata.title)\nversion:  https://doi.org/\(.doi)\nconcept:  https://doi.org/\(.conceptdoi)\nrecord:   \(.links.self_html)"'
+
+## rtrace: ask github where the repo lives now (follows redirects; handles transfers too)
+rtrace:
+	new=`gh api 'repos/{owner}/{repo}' --jq .full_name` && $(setrepo)
+
 initBranch ?= main
 .git:
 	git init -b $(initBranch)
@@ -57,6 +97,8 @@ Ignore += commit.time commit.default
 commit.time: $(Sources)
 	$(MAKE) exclude
 	-git add -f $? $(filter .gitignore, $(Sources))
+	## Archive: tracked and committed, but not prerequisites (no remaking)
+	-git add -f $(wildcard $(Archive))
 	(head -1 ~/.commitnow > $@ && echo " ~/.commitnow" >> $@) || echo Autocommit > $@
 	echo "## $(CURDIR)" >> $@
 	!(git commit --dry-run >> $@) || (perl -pi -e 's/^/#/ unless $$.==1' $@ && $(MSEDIT)) || ($(RM) $@; false)
@@ -680,12 +722,16 @@ endef
 
 $(foreach v,$(gitversions),$(eval $(call gitversions_t,$(word 1,$(subst :, ,$(v))),$(word 2,$(subst :, ,$(v))))))
 
-gitversion_r = rev=$$(case "$2" in \
+## Shell code printing the commit for <rev> $2, with dates and prev<n>
+## counted over commits touching the path(s) $1; also used by lddiff.mk
+gitrev_r = case "$2" in \
 	(prev*) git rev-list HEAD -- $1 | sed -n "$(patsubst prev%,%,$2)p" ;; \
 	([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) \
 		git rev-list -1 --before="$2 23:59:59" HEAD -- $1 ;; \
 	(*) git rev-parse -q --verify "$2^{commit}" ;; \
-	esac); \
+	esac
+
+gitversion_r = rev=$$($(call gitrev_r,$1,$2)); \
 	test -n "$$rev" || (echo "No version of $1 for '$2'" >&2; false) && \
 	git show $$rev:./$1 > $(hiddentarget) && $(unhidetarget)
 
