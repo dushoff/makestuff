@@ -70,7 +70,7 @@ Sources += ignore.*
 # Git makefile stuff 
 # Not so clear what's active or not
 
-# Sources += git.mk git.def git.md repos.def repos.mk init.mk modules.mk drops.mk target.mk hybrid.mk hotcold.mk
+# Sources += git.mk git.def git.md annihilate.md repos.def repos.mk init.mk modules.mk drops.mk target.mk hybrid.mk hotcold.mk
 
 # Makefiles and resources for other projects
 

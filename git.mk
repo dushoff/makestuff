@@ -395,6 +395,8 @@ $(Outside):
 
 ## For security breaches
 ##### Annihilation
+## filter-branch is deprecated in favor of git-filter-repo; see annihilate.md
+## Also: needs git rm -r to work on a directory
 %.annihilate: sync
 	git filter-branch --force --index-filter 'git rm --cached --ignore-unmatch $*' --prune-empty --tag-name-filter cat -- --all
 
