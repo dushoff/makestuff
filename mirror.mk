@@ -140,9 +140,10 @@ pushup: mirrorBP
 pullup: mirrorBG
 report.autoup: mirrorBP
 
-## syncup never finishes (make-wise), but it does put $(mirrorPut) up to date
+## Dangerous: makes each mirror match local (deletes remote-only files)
+## Runs in the foreground; never "finishes" (make-wise), so reruns every time
 mirrorUp = $(mirrors:%=%.syncup)
-syncup: mirrorUp
+syncup: $(mirrorUp)
 
 ######################################################################
 
